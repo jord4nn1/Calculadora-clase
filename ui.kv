@@ -1,0 +1,193 @@
+#:import dp kivy.metrics.dp
+#:import sp kivy.metrics.sp
+
+<RoundButton>:
+    font_size: sp(26)
+    canvas.before:
+        Color:
+            rgba: self.bg_color
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [self.radius]
+    canvas.after:
+        Color:
+            rgba: (1, 1, 1, 0.16) if self.state == "down" else (1, 1, 1, 0)
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [self.radius]
+
+<RoundCard>:
+    canvas.before:
+        Color:
+            rgba: app.c_surface
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(34)]
+
+<HistoryItem>:
+    orientation: "vertical"
+    size_hint_y: None
+    height: dp(88)
+    padding: dp(18), dp(10)
+    canvas.before:
+        Color:
+            rgba: app.c_surface
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(24)]
+    BoxLayout:
+        size_hint_y: 0.4
+        Label:
+            text: root.hora
+            font_size: sp(13)
+            color: app.c_muted
+            halign: "left"
+            valign: "middle"
+            text_size: self.size
+            size_hint_x: 0.25
+        Label:
+            text: root.expr
+            font_size: sp(15)
+            color: app.c_muted
+            halign: "right"
+            valign: "middle"
+            text_size: self.size
+            shorten: True
+            shorten_from: "left"
+    Label:
+        text: root.result
+        font_size: sp(28)
+        bold: True
+        color: app.c_text
+        halign: "right"
+        valign: "middle"
+        text_size: self.size
+        shorten: True
+        shorten_from: "left"
+
+<CalcScreen>:
+    canvas.before:
+        Color:
+            rgba: app.c_bg
+        Rectangle:
+            pos: self.pos
+            size: self.size
+    BoxLayout:
+        orientation: "vertical"
+        padding: dp(16)
+        spacing: dp(14)
+
+        BoxLayout:
+            size_hint_y: None
+            height: dp(48)
+            spacing: dp(10)
+            Label:
+                text: "calculadora jt"
+                font_size: sp(20)
+                bold: True
+                color: app.c_text
+                halign: "left"
+                valign: "middle"
+                text_size: self.size
+                padding: dp(8), 0
+            RoundButton:
+                id: btn_historial
+                size_hint_x: None
+                width: dp(48)
+                radius: dp(24)
+                bg_color: app.c_surface
+                color: app.c_accent_soft
+                font_name: "Icons"
+                font_size: sp(24)
+                on_release: app.abrir_historial()
+
+        RoundCard:
+            orientation: "vertical"
+            size_hint_y: 0.27
+            padding: dp(22), dp(14)
+            Label:
+                text: root.sub_text
+                size_hint_y: 0.34
+                font_size: sp(20)
+                color: app.c_muted
+                halign: "right"
+                valign: "bottom"
+                text_size: self.size
+                shorten: True
+                shorten_from: "left"
+            Label:
+                text: root.main_text
+                size_hint_y: 0.66
+                font_size: root.main_size
+                bold: True
+                color: app.c_text
+                halign: "right"
+                valign: "middle"
+                text_size: self.size
+                shorten: True
+                shorten_from: "left"
+
+        GridLayout:
+            id: keypad
+            cols: 4
+            spacing: dp(10)
+            size_hint_y: 0.63
+
+<HistoryScreen>:
+    canvas.before:
+        Color:
+            rgba: app.c_bg
+        Rectangle:
+            pos: self.pos
+            size: self.size
+    BoxLayout:
+        orientation: "vertical"
+        padding: dp(16)
+        spacing: dp(14)
+
+        BoxLayout:
+            size_hint_y: None
+            height: dp(48)
+            spacing: dp(10)
+            RoundButton:
+                id: btn_volver
+                size_hint_x: None
+                width: dp(48)
+                radius: dp(24)
+                bg_color: app.c_surface
+                color: app.c_accent_soft
+                font_name: "Icons"
+                font_size: sp(24)
+                on_release: app.volver_calculadora()
+            Label:
+                text: "Historial"
+                font_size: sp(20)
+                bold: True
+                color: app.c_text
+                halign: "left"
+                valign: "middle"
+                text_size: self.size
+                padding: dp(8), 0
+            RoundButton:
+                id: btn_borrar
+                size_hint_x: None
+                width: dp(48)
+                radius: dp(24)
+                bg_color: app.c_surface
+                color: app.c_accent_soft
+                font_name: "Icons"
+                font_size: sp(24)
+                on_release: app.borrar_historial()
+
+        ScrollView:
+            bar_width: 0
+            BoxLayout:
+                id: lista
+                orientation: "vertical"
+                size_hint_y: None
+                height: self.minimum_height
+                spacing: dp(10)
