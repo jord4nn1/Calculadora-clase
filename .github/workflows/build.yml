@@ -28,6 +28,12 @@ jobs:
           path: .buildozer
           key: ${{ runner.os }}-${{ steps.get-date.outputs.date }}-${{ hashFiles('buildozer.spec') }}
 
+      - name: Pre-install stable Android Build-Tools
+        uses: docker://kivy/buildozer:latest
+        with:
+          entrypoint: /bin/bash
+          args: -c "mkdir -p /home/user/.buildozer/android/platform && yes | /home/user/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager --sdk_root=/home/user/.buildozer/android/platform/android-sdk 'build-tools;34.0.0' 'platforms;android-34' || true"
+
       - name: Build with Buildozer
         uses: docker://kivy/buildozer:latest
         env:
