@@ -1,45 +1,76 @@
-name: CI
+name: Build APK
+
 on:
   push:
     branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-22.04
+    timeout-minutes: 120
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Get Date
-        id: get-date
-        run: |
-          echo "date=$(/bin/date -u "+%Y%m%d")" >> $GITHUB_OUTPUT
-        shell: bash
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
 
-      - name: Cache Buildozer directory
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Cache Buildozer (SDK/NDK y build)
         uses: actions/cache@v4
         with:
-          path: .buildozer
-          key: ${{ runner.os }}-${{ steps.get-date.outputs.date }}-${{ hashFiles('buildozer.spec') }}
+          path: |
+            ~/.buildozer
+            .buildozer
+          key: buildozer-${{ runner.os }}-v2-${{ hashFiles('buildozer.spec') }}
+          restore-keys: |
+            buildozer-${{ runner.os }}-v2-
 
-      - name: Install system dependencies
+      - name: Instalar dependencias del sistema
         run: |
           sudo apt-get update
-          sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo6 cmake libffi-dev libssl-dev
-          pip3 install --upgrade buildozer "cython==0.29.36" virtualenv
+          sudo apt-get install -y git zip unzip autoconf automake libtool pkg-config \
+            zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo6 cmake libffi-dev libssl-dev
+          python -m pip install --upgrade pip
+          pip install --upgrade buildozer "cython==0.29.36" virtualenv
 
-      - name: Install Android Build-Tools 34.0.0
+      # Arreglo del error "aidl no se encuentra": Buildozer intenta instalar una build-tools
+      # de prueba (33.0.0rc1) que no existe. Instalamos la estable 34.0.0 antes de compilar.
+      - name: Preparar SDK de Android (build-tools estables)
         run: |
-          if [ ! -d "$HOME/.buildozer/android/platform/android-sdk/build-tools/34.0.0" ]; then
+          set +o pipefail
+          SDK="$HOME/.buildozer/android/platform/android-sdk"
+          if [ ! -x "$SDK/build-tools/34.0.0/aidl" ]; then
+            echo ">> Paso 1: que Buildozer descargue SDK y NDK (puede fallar pronto en aidl; es esperado)"
             buildozer -v android debug || true
-            yes | $HOME/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager --sdk_root=$HOME/.buildozer/android/platform/android-sdk "build-tools;34.0.0" "platforms;android-34"
+            echo ">> Paso 2: instalar build-tools estables con el sdkmanager de Buildozer"
+            yes | "$SDK/tools/bin/sdkmanager" --sdk_root="$SDK" --licenses || true
+            yes | "$SDK/tools/bin/sdkmanager" --sdk_root="$SDK" "platform-tools" "platforms;android-34" "build-tools;34.0.0" || true
           fi
+          ls "$SDK/build-tools" || true
+          test -x "$SDK/build-tools/34.0.0/aidl" || { echo "ERROR: no se instalaron las build-tools 34.0.0"; exit 1; }
 
-      - name: Build with Buildozer
+      - name: Compilar APK
         run: buildozer -v android debug
 
-      - name: Upload artifacts
+      - name: Subir APK como artefacto
         uses: actions/upload-artifact@v4
         with:
-          name: package
+          name: calculadora-jt-apk
           path: bin/*.apk
+
+      - name: Publicar APK en Releases (descarga directa desde el teléfono)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: calculadora jt (build ${{ github.run_number }})
+          files: bin/*.apk
