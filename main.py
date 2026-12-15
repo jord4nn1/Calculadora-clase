@@ -320,12 +320,20 @@ class CalculadoraJTApp(MDApp):
         self.hist = HistoryScreen(name="hist")
         self.sm.add_widget(self.calc)
         self.sm.add_widget(self.hist)
+        Window.bind(on_keyboard=self._on_back)
 
         if platform in ("win", "linux", "macosx"):
             Window.size = (390, 780)
             Window.bind(on_textinput=self._on_textinput, on_key_down=self._on_key_down)
         return self.sm
 
+
+    def _on_back(self, _window, key, *_args):
+        # Botón "atrás" de Android (o Esc en PC): del historial vuelve a la calculadora
+        if key == 27 and self.sm.current == "hist":
+            self.volver_calculadora()
+            return True
+        return False
 
     def abrir_historial(self):
         self.sm.transition.direction = "left"
